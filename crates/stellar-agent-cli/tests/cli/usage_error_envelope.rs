@@ -312,6 +312,28 @@ fn profile_migration_refusal_omits_the_requested_name() {
 }
 
 #[test]
+fn trustline_without_a_profile_names_profile_list() {
+    let output = run(&[
+        "trustline",
+        "--profile",
+        "CREDMARKER7",
+        "--from",
+        "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        "--asset",
+        "USDC",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    let envelope: Value = serde_json::from_slice(&output.stdout).expect("JSON envelope");
+    assert_eq!(envelope["error"]["code"], "trustline.profile_load_failed");
+    assert_eq!(
+        envelope["error"]["message"],
+        "the requested profile was not found in the wallet configuration; `stellar-agent profile list` shows the profiles"
+    );
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("CREDMARKER7"));
+    assert!(!String::from_utf8_lossy(&output.stderr).contains("CREDMARKER7"));
+}
+
+#[test]
 fn a_seed_as_expect_rule_signer_is_not_echoed() {
     use stellar_agent_test_support::rejected_value::seed_marker;
 

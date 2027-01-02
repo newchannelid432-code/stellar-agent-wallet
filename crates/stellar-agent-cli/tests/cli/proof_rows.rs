@@ -224,14 +224,20 @@ fn profile_load_code(row: &CliProofRow) -> &'static str {
 
 /// The message a verb renders for a profile the home does not hold: the
 /// loader's not-found refusal, whose validation code is
-/// `validation.profile_not_found`.
-fn profile_not_found_message() -> String {
+/// `validation.profile_not_found`. `trustline` renders the wallet error of
+/// the same refusal instead.
+fn profile_not_found_message(row: &CliProofRow) -> String {
     let not_found = ProfileLoadError::NotFound;
     assert_eq!(
         not_found.to_validation_error().code(),
         "validation.profile_not_found"
     );
-    format!("the requested profile failed to load: {not_found}")
+    if row.verb == "trustline" {
+        stellar_agent_core::error::WalletError::Validation(not_found.to_validation_error())
+            .message()
+    } else {
+        format!("the requested profile failed to load: {not_found}")
+    }
 }
 
 /// Each row's argv passes argument parsing and reaches the profile load: in
@@ -241,10 +247,10 @@ fn profile_not_found_message() -> String {
 #[test]
 fn every_cli_proof_row_reaches_the_profile_load() {
     let home = stellar_agent_test_support::sandbox::StateSandbox::new().unwrap();
-    let message = profile_not_found_message();
     let mut failures = Vec::new();
     for row in CLI_PROOF_ROWS {
         let run = run_in(home.path(), &invocation(row));
+        let message = profile_not_found_message(row);
         let reached = run.code != 0
             && run.error_code() == Some(profile_load_code(row))
             && run.envelope["error"]["message"].as_str() == Some(message.as_str());

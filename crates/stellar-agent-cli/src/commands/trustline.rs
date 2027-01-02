@@ -125,9 +125,16 @@ where
     let profile = match reconcile_loaded_profile(load_profile(&resolved.name), &resolved) {
         Ok(p) => p,
         Err(e @ ProfileAccessError::Load(_)) if !e.requires_refusal() => {
+            // A missing profile points at `profile list`, as the other verbs do.
+            let message = match &e {
+                ProfileAccessError::Load(profile_loader::ProfileLoadError::NotFound) => {
+                    e.to_wallet_error().message()
+                }
+                _ => e.message(),
+            };
             return write_envelope(
                 out,
-                &Envelope::<()>::err_raw("trustline.profile_load_failed", e.message()),
+                &Envelope::<()>::err_raw("trustline.profile_load_failed", message),
                 1,
             );
         }

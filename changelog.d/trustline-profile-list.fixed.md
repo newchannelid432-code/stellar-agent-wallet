@@ -1,0 +1,1 @@
+- `stellar-agent trustline` now names `stellar-agent profile list` when the requested profile does not exist. Thanks to @newchannelid432-code.
